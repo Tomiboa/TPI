@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { MedicoBase } from "../models";
+import type { MedicoBase, Medico } from "../models";
 
 const API_URL = "http://127.0.0.1:8000/api/medicos";
 
@@ -31,3 +31,21 @@ export const eliminarMedico = async(id: number) => {
     
   }
 }
+
+export const obtenerMedicoPorId = async (id: number) => {
+  try {
+    const response = await axios.get<Medico>(`${API_URL}/${id}`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const actualizarMedico = async (id: number, medicoData: Partial<MedicoBase>) => {
+  try {
+    const response = await axios.put(`${API_URL}/${id}`, medicoData);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
