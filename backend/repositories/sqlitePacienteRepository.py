@@ -7,14 +7,15 @@ class SqlitePacienteRepository:
 
     def crear(self, paciente: Paciente) -> int:
         query = """
-        INSERT INTO paciente (nombre, apellido, email)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO pacientes (nombre, apellido, email)
+        VALUES (?, ?, ?)
         """
         params = (paciente.nombre, paciente.apellido, paciente.email)
-        return self.db.execute(query, params)
+        self.db.execute(query, params)
+        return self.db.cursor.lastrowid
 
     def obtener_por_id(self, id: int):
-        row = self.db.fetchone("SELECT * FROM paciente WHERE id = ?", (id,))
+        row = self.db.fetch_one("SELECT * FROM pacientes WHERE id = ?", (id,))
         if row:
             return Paciente(
                 id=row["id"],
@@ -25,7 +26,7 @@ class SqlitePacienteRepository:
         return None
 
     def obtener_todos(self):
-        rows = self.db.fetchall("SELECT * FROM paciente")
+        rows = self.db.fetch_all("SELECT * FROM pacientes")
         return [
             Paciente(
                 id=row["id"],
@@ -38,11 +39,14 @@ class SqlitePacienteRepository:
 
     def actualizar(self, paciente: Paciente) -> bool:
         query = """
-        UPDATE paciente SET nombre=?, apellido=?, email=?
+        UPDATE pacientes SET nombre=?, apellido=?, email=?
         WHERE id=?
         """
         params = (paciente.nombre, paciente.apellido, paciente.email, paciente.id)
-        return self.db.execute(query, params) > 0
+        result = self.db.execute(query, params)
+        return result.rowcount > 0
 
     def eliminar(self, id: int) -> bool:
-        return self.db.execute("DELETE FROM paciente WHERE id = ?", (id,)) > 0
+        result = self.db.execute("DELETE FROM pacientes WHERE id = ?", (id,))
+        return result.rowcount > 0
+

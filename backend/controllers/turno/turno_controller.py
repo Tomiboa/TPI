@@ -25,8 +25,15 @@ class TurnoController:
             estado=estado
         )
 
-        self.repo.save(nuevo_turno)
+        # Obtener ID autogenerado
+        new_id = self.repo.save(nuevo_turno)
+        nuevo_turno.id = new_id
+
+        # Convertir fecha a string si el schema lo necesita
+        nuevo_turno.fecha = nuevo_turno.fecha.isoformat()
+
         return nuevo_turno
+
 
     def obtener_turnos(self):
         return self.repo.getAll()

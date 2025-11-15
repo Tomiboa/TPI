@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# SQLite databases
+*.db
+
+# VSCode
+.vscode/
+
+# Entornos virtuales
+venv/
+env/
+
+# OneDrive basura
+*.tmp

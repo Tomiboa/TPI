@@ -18,12 +18,14 @@ class SqliteTurnoRepository(IRepository):
             INSERT INTO turnos (paciente_id, medico_id, fecha, estado_id)
             VALUES (?, ?, ?, ?)
         """
-        self.db.execute(query, (
+        cursor = self.db.execute(query, (
             turno.paciente.id,
             turno.medico.id,
             turno.fecha,
             turno.estado.id
         ))
+        return cursor.lastrowid
+
 
     def getAll(self):
         query = """
