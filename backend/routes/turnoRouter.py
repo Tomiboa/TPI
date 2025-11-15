@@ -1,16 +1,34 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from schemas.turno_schema import TurnoCreate, TurnoUpdate, TurnoResponse
+from controllers.turno.turno_controller import TurnoController
 from database import Database
-from controllers.turno.solicitarTurnoController import SolicitarTurnoController
-from repositories.sqliteTurnoRepository import SqliteTurnoRepository
 
+router = APIRouter(prefix="/turnos", tags=["Turnos"])
 
-router = APIRouter() 
-
+# Crear una única instancia de DB y Controller
 db = Database()
-turno_repo = SqliteTurnoRepository(db)
-turnoController = SolicitarTurnoController(turno_repo)
+turno_controller = TurnoController(db)
 
+def get_controller():
+    return turno_controller
 
-@router.get("/turnos")
-def listar_turnos_libres():
-    return turnoController.buscarTurnos()
+@router.post("/", response_model=TurnoResponse)
+def crear_turno(turno: TurnoCreate, controller: TurnoController = Depends(get_controller)):
+    return controller.crear_turno(turno)
+
+@router.get("/", response_model=list[TurnoResponse])
+def listar(controller: TurnoController = Depends(get_controller)):
+    return controller.obtener_turnos()
+
+@router.get("/{id}", response_model=TurnoResponse)
+def obtener(id: int, controller: TurnoController = Depends(get_controller)):
+    return controller.obtener_turno(id)
+
+@router.put("/{id}", response_model=TurnoResponse)
+def actualizar(id: int, data: TurnoUpdate, controller: TurnoController = Depends(get_controller)):
+    return controller.actualizar_turno(id, data)
+
+@router.delete("/{id}")
+def eliminar(id: int, controller: TurnoController = Depends(get_controller)):
+    controller.eliminar_turno(id)
+    return {"mensaje": "Turno eliminado correctamente"}

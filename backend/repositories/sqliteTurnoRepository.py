@@ -1,77 +1,128 @@
-from interfaces.interfacePersistencia import IRepository 
-from models.medico import Medico
+from interfaces.interfacePersistencia import IRepository
 from database import Database
-from models.medico import Medico
-from models.especialidad import Especialidad
+
 from models.turno import Turno
 from models.paciente import Paciente
+from models.medico import Medico
 from models.estado import Estado
+from models.especialidad import Especialidad
+
 
 class SqliteTurnoRepository(IRepository):
+
     def __init__(self, db: Database):
         self.db = db
 
     def save(self, turno: Turno):
-        #query = "INSERT INTO medicos (nombre, apellido, email, especialidad_id) VALUES (?, ?, ?, ?)"
-        #self.db.execute(query, (medico.nombre, medico.apellido, medico.email, medico.especialidad.id))
-        pass
+        query = """
+            INSERT INTO turnos (paciente_id, medico_id, fecha, estado_id)
+            VALUES (?, ?, ?, ?)
+        """
+        self.db.execute(query, (
+            turno.paciente.id,
+            turno.medico.id,
+            turno.fecha,
+            turno.estado.id
+        ))
 
     def getAll(self):
         query = """
-        SELECT 
-            t.id, t.fecha,
+            SELECT 
+                t.id, t.fecha,
 
-            -- Paciente (puede ser NULL)
-            p.id, p.nombre, p.apellido, p.email,
+                -- Paciente
+                p.id, p.nombre, p.apellido, p.email,
 
-            -- Médico
-            m.id, m.nombre, m.apellido, m.email,
+                -- Médico
+                m.id, m.nombre, m.apellido, m.email,
+                e.id, e.nombre, e.descripcion,
 
-            -- Especialidad del médico
-            e.id, e.nombre, e.descripcion,
+                -- Estado
+                es.id, es.nombre, es.descripcion
 
-            -- Estado del turno
-            est.id, est.nombre, est.descripcion
-
-        FROM turnos t
-        LEFT JOIN pacientes p ON t.paciente_id = p.id   -- <--- cambio clave
-        JOIN medicos m ON t.medico_id = m.id
-        JOIN especialidades e ON m.especialidad_id = e.id
-        JOIN estados est ON t.estado_id = est.id
-            """
+            FROM turnos t
+            JOIN pacientes p ON t.paciente_id = p.id
+            JOIN medicos m ON t.medico_id = m.id
+            JOIN especialidades e ON m.especialidad_id = e.id
+            JOIN estados es ON t.estado_id = es.id
+        """
 
         cursor = self.db.execute(query)
         filas = cursor.fetchall()
 
         turnos = []
+
         for f in filas:
-            (
-                turno_id, fecha,
-                pac_id, pac_nom, pac_ape, pac_mail,
-                med_id, med_nom, med_ape, med_mail,
-                esp_id, esp_nom, esp_desc,
-                est_id, est_nom, est_desc
-            ) = f
+            paciente = Paciente(f[2], f[3], f[4], f[5])
 
-            paciente = None
-            if pac_id is not None:
-                paciente = Paciente(pac_id, pac_nom, pac_ape, pac_mail)
+            especialidad = Especialidad(f[10], f[11], f[12])
 
-            especialidad = Especialidad(esp_id, esp_nom, esp_desc)
-            medico = Medico(med_id, med_nom, med_ape, med_mail, especialidad)
-            estado = Estado(est_id, est_nom, est_desc)
+            medico = Medico(f[6], f[7], f[8], f[9], especialidad)
 
-            turno = Turno(turno_id, paciente, medico, estado, fecha)
+            estado = Estado(f[13], f[14], f[15])
+
+            turno = Turno(
+                id=f[0],
+                fecha=f[1],
+                paciente=paciente,
+                medico=medico,
+                estado=estado
+            )
+
             turnos.append(turno)
 
-        return turnos
-    
-    def getById(self, id):
-        pass
 
-    def update(self, medico: Medico):
-        pass
-        
+        return turnos
+
+    def getById(self, id):
+        query = """
+            SELECT 
+                t.id, t.fecha,
+
+                p.id, p.nombre, p.apellido, p.email,
+                m.id, m.nombre, m.apellido, m.email,
+                e.id, e.nombre, e.descripcion,
+                es.id, es.nombre, es.descripcion
+
+            FROM turnos t
+            JOIN pacientes p ON t.paciente_id = p.id
+            JOIN medicos m ON t.medico_id = m.id
+            JOIN especialidades e ON m.especialidad_id = e.id
+            JOIN estados es ON t.estado_id = es.id
+            WHERE t.id = ?
+        """
+
+        cursor = self.db.execute(query, (id,))
+        f = cursor.fetchone()
+        if not f:
+            return None
+
+        paciente = Paciente(f[2], f[3], f[4], f[5])
+
+        especialidad = Especialidad(f[10], f[11], f[12])
+
+        medico = Medico(f[6], f[7], f[8], f[9], especialidad)
+
+        estado = Estado(f[13], f[14], f[15])
+
+
+        return Turno(f[0], paciente, medico, f[1], estado)
+
+    def update(self, turno: Turno):
+        query = """
+            UPDATE turnos
+            SET paciente_id = ?, medico_id = ?, fecha = ?, estado_id = ?
+            WHERE id = ?
+        """
+        self.db.execute(query, (
+            turno.paciente.id,
+            turno.medico.id,
+            turno.fecha,
+            turno.estado.id,
+            turno.id
+        ))
 
     def deleteById(self, id):
-        pass
+        query = "DELETE FROM turnos WHERE id = ?"
+        cursor = self.db.execute(query, (id,))
+        return cursor.rowcount > 0
