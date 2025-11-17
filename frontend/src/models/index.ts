@@ -1,1 +1,2 @@
-export * from "./medico"
+export * from "./especialidad";
+export * from "./medico";

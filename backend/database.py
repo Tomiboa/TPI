@@ -3,6 +3,7 @@ import sqlite3
 class Database:
     def __init__(self, db_name="medicos.db"):
         self.conn = sqlite3.connect(db_name, check_same_thread=False)
+        self.conn.row_factory = sqlite3.Row
         self.cursor = self.conn.cursor()
         self.create_table()
 
@@ -69,3 +70,11 @@ class Database:
         self.cursor.execute(query, params)
         self.conn.commit()
         return self.cursor
+    
+    def fetch_all(self, query, params=()):
+        cursor = self.conn.execute(query, params)
+        return cursor.fetchall()
+
+    def fetch_one(self, query, params=()):
+        cursor = self.conn.execute(query, params)
+        return cursor.fetchone()

@@ -1,22 +1,37 @@
+from fastapi import APIRouter, Depends
 from database import Database
-from fastapi import APIRouter
-from repositories.sqliteEspecialidadRepository import SqliteEspecialidadRepository
-from controllers.especialidadController import especialidadController
-from schemas.especialidadSchema import Especialidad
+from controllers.especialidadController import EspecialidadController
+from schemas.especialidadSchema import (
+    EspecialidadCreate,
+    EspecialidadUpdate,
+    EspecialidadResponse
+)
 
-router = APIRouter()
+router = APIRouter(prefix="/especialidades", tags=["Especialidades"])
 
 db = Database()
-especialidad_repo = SqliteEspecialidadRepository(db)
-especialidad_controller = especialidadController(especialidad_repo)
+controller = EspecialidadController(db)
 
-@router.post("/especialidad")
-def alta_especialidad(especialidad: Especialidad):
-    especialidad_controller.crear_especialidad(especialidad.nombre, especialidad.descripcion)
-    return {"mensaje" : "Especialidad creada"}
+def get_controller():
+    return controller
 
-@router.get("/especialidad")
-def listar_especialidades():
-    especialidades = especialidad_controller.listar_especialidades()
-    return especialidades
+@router.post("/", response_model=EspecialidadResponse)
+def crear(data: EspecialidadCreate, ctrl: EspecialidadController = Depends(get_controller)):
+    return ctrl.crear(data)
 
+@router.get("/", response_model=list[EspecialidadResponse])
+def listar(ctrl: EspecialidadController = Depends(get_controller)):
+    return ctrl.obtener_todos()
+
+@router.get("/{id}", response_model=EspecialidadResponse)
+def obtener(id: int, ctrl: EspecialidadController = Depends(get_controller)):
+    return ctrl.obtener(id)
+
+@router.put("/{id}", response_model=EspecialidadResponse)
+def actualizar(id: int, data: EspecialidadUpdate, ctrl: EspecialidadController = Depends(get_controller)):
+    return ctrl.actualizar(id, data)
+
+@router.delete("/{id}")
+def eliminar(id: int, ctrl: EspecialidadController = Depends(get_controller)):
+    ctrl.eliminar(id)
+    return {"mensaje": "Especialidad eliminada correctamente"}
