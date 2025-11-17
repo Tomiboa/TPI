@@ -3,6 +3,7 @@ from interfaces.interfacePersistencia import IRepository
 from models.turno import Turno
 from schemas.turnoSchema import TurnoCreate
 from fastapi import HTTPException, status
+from datetime import date
 
 class SolicitarTurnoController:
     def __init__(self, turno_repo: IRepository, paciente_repo: IRepository, estados_repo: IRepository):
@@ -50,3 +51,7 @@ class SolicitarTurnoController:
                 detail=f"No se encontró el turno con id {turno_id}"
             )
         return p
+    
+    def buscar_turnos_por_periodo(self, inicio: date, fin: date):
+
+        return self.turno_repo.getByPeriodo(inicio, fin)

@@ -130,6 +130,48 @@ class SqliteTurnoRepository(IRepository):
             turno.fecha,
             turno.id
         ))
+    
+    def getByPeriodo(self, inicio, fin):
+        query = """
+        SELECT 
+            t.id, t.fecha,
+            p.id, p.nombre, p.apellido, p.email,
+            m.id, m.nombre, m.apellido, m.email,
+            e.id, e.nombre, e.descripcion,
+            est.id, est.nombre, est.descripcion
+        FROM turnos t
+        LEFT JOIN pacientes p ON t.paciente_id = p.id
+        JOIN medicos m ON t.medico_id = m.id
+        JOIN especialidades e ON m.especialidad_id = e.id
+        JOIN estados est ON t.estado_id = est.id
+        WHERE t.fecha BETWEEN ? AND ?
+        """
+        cursor = self.db.execute(query, (inicio, fin))
+        filas = cursor.fetchall()
+
+        turnos = []
+        for f in filas:
+            (
+                turno_id, fecha,
+                pac_id, pac_nom, pac_ape, pac_mail,
+                med_id, med_nom, med_ape, med_mail,
+                esp_id, esp_nom, esp_desc,
+                est_id, est_nom, est_desc
+            ) = f
+
+            paciente = None
+            if pac_id is not None:
+                paciente = Paciente(pac_id, pac_nom, pac_ape, pac_mail)
+
+            especialidad = Especialidad(esp_id, esp_nom, esp_desc)
+            medico = Medico(med_id, med_nom, med_ape, med_mail, especialidad)
+            estado = Estado(est_id, est_nom, est_desc)
+
+            turno = Turno(turno_id, paciente, medico, estado, fecha)
+            turnos.append(turno)
+
+        return turnos
+
         
 
     def deleteById(self, id):
